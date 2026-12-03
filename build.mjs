@@ -7,7 +7,7 @@
  * Needs `npm ci` first (esptool-js and qrcode-generator come from node_modules).
  */
 
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,6 +45,7 @@ mkdirSync(join(out, "firmware"), { recursive: true });
 for (const file of ["index.html", "style.css", "app.js", "front.js"]) {
 	copyFileSync(join(src, file), join(out, file));
 }
+cpSync(join(src, "img"), join(out, "img"), { recursive: true });
 
 const modules = join(root, "node_modules");
 const vendor = {

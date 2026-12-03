@@ -1,4 +1,11 @@
-<p align="center"><sub>WordClock by noahprojects</sub></p>
+<p align="right">
+	<a href="https://noahprojects.de">
+		<picture>
+			<source media="(prefers-color-scheme: dark)" srcset="docs/noahprojects-dark.png">
+			<img src="docs/noahprojects-light.png" alt="noahprojects" height="22">
+		</picture>
+	</a>
+</p>
 
 # WordClock Installer
 
@@ -23,7 +30,7 @@ Firmware für die WordClock direkt im Browser auf den Wemos D1 mini spielen – 
 | **Hell / Dunkel** | Folgt dem System, umschaltbar per Sonne/Mond – im gleichen Look wie die Weboberfläche der Uhr. |
 | **Android** | Chrome mit USB-OTG-Adapter (WebUSB, CH340). |
 
-## Für Beschenkte: in vier Schritten
+## Installation in vier Schritten
 
 1. **Anschließen** – USB-*Daten*kabel in den Micro-USB-Anschluss des D1 mini und in den Computer.
 2. **Installieren** – Seite in **Chrome** oder **Edge** öffnen, *Verbinden & installieren*, Gerät in der Liste wählen. Dauert etwa eine Minute.
