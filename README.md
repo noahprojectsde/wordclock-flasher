@@ -1,5 +1,5 @@
 <p align="right">
-	<a href="https://noahprojects.de">
+	<a href="https://wiki.noahprojects.de">
 		<picture>
 			<source media="(prefers-color-scheme: dark)" srcset="docs/noahprojects-dark.png">
 			<img src="docs/noahprojects-light.png" alt="noahprojects" height="22">
@@ -76,7 +76,7 @@ Im Firmware-Repo einen Release anlegen. Der Rest läuft automatisch.
 ---
 
 <sub>
-WordClock by <a href="https://noahprojects.de">noahprojects</a> ·
+WordClock by <a href="https://wiki.noahprojects.de">noahprojects</a> ·
 Firmware basiert auf <a href="https://github.com/ESPWortuhr/Multilayout-ESP-Wordclock">ESPWortuhr/Multilayout-ESP-Wordclock</a> ·
 Flashen mit <a href="https://github.com/espressif/esptool-js">esptool-js</a> (Apache-2.0) ·
 QR-Codes mit <a href="https://github.com/kazuhikoarase/qrcode-generator">qrcode-generator</a> (MIT)
