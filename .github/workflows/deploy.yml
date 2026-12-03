@@ -51,16 +51,20 @@ jobs:
           else
             path="repos/$FIRMWARE_REPO/releases/latest"
           fi
-          if ! gh api "$path" > release.json; then
-            echo "::error::No release found in $FIRMWARE_REPO ($path). Publish a release there first."
-            exit 1
-          fi
+          # Without a usable release there is nothing to deploy. That is only an
+          # error if a specific tag was asked for; otherwise skip quietly (the
+          # release workflow may still be uploading the asset).
+          nothing() {
+            if [ -n "$TAG" ]; then echo "::error::$1"; exit 1; fi
+            echo "::warning::$1 Nothing deployed."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          gh api "$path" > release.json 2>/dev/null \
+            || nothing "No release found in $FIRMWARE_REPO. Publish a release there first."
           tag=$(jq -r .tag_name release.json)
           url=$(jq -r --arg a "$ASSET" '.assets[] | select(.name == $a) | .browser_download_url' release.json)
-          if [ -z "$url" ]; then
-            echo "::error::Release $tag has no asset $ASSET."
-            exit 1
-          fi
+          [ -n "$url" ] || nothing "Release $tag has no asset $ASSET (yet)."
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
