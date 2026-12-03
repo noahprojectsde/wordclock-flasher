@@ -55,7 +55,7 @@ wordclock-flasher ◄── deploy.yml holt das neueste Asset, baut die Seite �
   - bei jedem Push auf `main`,
   - sofort nach einem Firmware-Release (`repository_dispatch`, wenn im Firmware-Repo das Secret `INSTALLER_DISPATCH_TOKEN` gesetzt ist),
   - per Hand unter *Actions → Deploy installer* (optional mit Release-Tag),
-  - alle sechs Stunden als Rückfall, aber nur wenn ein neueres Release da ist.
+  - stündlich als Rückfall, aber nur wenn ein neueres Release da ist.
 
 Die Firmware kommt aus [noahprojectsde/Multilayout-ESP-Wordclock](https://github.com/noahprojectsde/Multilayout-ESP-Wordclock/releases); eine andere Quelle lässt sich über die Repository-Variable `FIRMWARE_REPO` setzen. `manifest.json` hat das Format von ESP Web Tools, die erzeugten Dateien funktionieren also auch mit deren Install-Button.
 
