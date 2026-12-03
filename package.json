@@ -1,0 +1,15 @@
+{
+	"name": "wordclock-flasher",
+	"version": "1.0.0",
+	"private": true,
+	"description": "Install the WordClock firmware from the browser over USB.",
+	"type": "module",
+	"scripts": {
+		"build": "node build.mjs",
+		"serve": "python3 -m http.server -d _site 8000"
+	},
+	"devDependencies": {
+		"esptool-js": "0.7.1",
+		"qrcode-generator": "2.0.4"
+	}
+}

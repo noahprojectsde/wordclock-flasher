@@ -1,0 +1,111 @@
+name: Deploy installer
+
+# Publishes the installer page with the firmware of the latest release of the
+# firmware repository. Runs on changes to the page, on request from a firmware
+# release (repository_dispatch), by hand, and as a fallback every six hours
+# (the scheduled run skips the deploy if that release is already live).
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [firmware-release]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag of the firmware (empty: latest release)"
+        required: false
+  schedule:
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # Repository with the firmware releases; override with a repository variable.
+  FIRMWARE_REPO: ${{ vars.FIRMWARE_REPO || 'noahprojectsde/Multilayout-ESP-Wordclock' }}
+  ASSET: wordclock-esp8266.bin
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      skip: ${{ steps.release.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find firmware release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.event.client_payload.tag }}
+        run: |
+          if [ -n "$TAG" ]; then
+            path="repos/$FIRMWARE_REPO/releases/tags/$TAG"
+          else
+            path="repos/$FIRMWARE_REPO/releases/latest"
+          fi
+          if ! gh api "$path" > release.json; then
+            echo "::error::No release found in $FIRMWARE_REPO ($path). Publish a release there first."
+            exit 1
+          fi
+          tag=$(jq -r .tag_name release.json)
+          url=$(jq -r --arg a "$ASSET" '.assets[] | select(.name == $a) | .browser_download_url' release.json)
+          if [ -z "$url" ]; then
+            echo "::error::Release $tag has no asset $ASSET."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+          # Scheduled runs only deploy when a newer release is out.
+          skip=false
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            page=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null || true)
+            live=$(curl -fsSL "${page%/}/manifest.json" 2>/dev/null | jq -r .version || true)
+            if [ "$live" = "$tag" ]; then
+              echo "Release $tag is already live."
+              skip=true
+            fi
+          fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
+      - name: Download firmware
+        if: steps.release.outputs.skip != 'true'
+        run: |
+          curl -fsSL -o "$ASSET" "${{ steps.release.outputs.url }}"
+          ls -l "$ASSET"
+
+      - uses: actions/setup-node@v7
+        if: steps.release.outputs.skip != 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build page
+        if: steps.release.outputs.skip != 'true'
+        run: |
+          npm ci
+          node build.mjs --firmware "$ASSET" --version "${{ steps.release.outputs.tag }}" --out _site
+
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.release.outputs.skip != 'true'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
