@@ -15,7 +15,7 @@ const ROWS = [
 	"ELFNEUNVIER",
 	"WACHTZEHNRS",
 	"BSECHSFMUHR",
-	"EV*X*N*S*PI"
+	"EVFXRNZSLPI"
 ];
 
 // [row, first column, last column]
@@ -86,8 +86,7 @@ export class Front {
 		for (const row of ROWS) {
 			for (const letter of row) {
 				const cell = document.createElement("span");
-				if (letter === "*") cell.className = "star";
-				else cell.textContent = letter;
+				cell.textContent = letter;
 				grid.appendChild(cell);
 			}
 		}
@@ -109,8 +108,6 @@ export class Front {
 			cells.forEach(([row, from, to]) => {
 				for (let col = from; col <= to; col++) lit.add(row * 11 + col);
 			});
-			// Minutes 1-4 as dots in the last row.
-			[2, 4, 6, 8].slice(0, now.getMinutes() % 5).forEach(col => lit.add(10 * 11 + col));
 			this.light(lit);
 			this.caption.textContent = "Live · " + text;
 		};

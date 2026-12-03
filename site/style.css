@@ -154,7 +154,6 @@ header {
 
 .grid span { transition: color .35s, text-shadow .35s; }
 .grid .on { color: var(--acc); text-shadow: 0 0 14px var(--glow); }
-.grid .star::before { content: "·"; }
 
 .cap {
 	min-height: 1.5em;
