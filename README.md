@@ -1,23 +1,56 @@
+<p align="center"><sub>WordClock by noahprojects</sub></p>
+
 # WordClock Installer
 
-Webseite, mit der sich die WordClock-Firmware ohne Programmierumgebung direkt im Browser auf den Wemos D1 mini (ESP8266) spielen lässt.
+Firmware für die WordClock direkt im Browser auf den Wemos D1 mini spielen – ohne Arduino IDE, ohne PlatformIO, ohne Kommandozeile. Uhr per USB anstecken, Knopf drücken, fertig.
 
-**→ https://noahprojectsde.github.io/wordclock-flasher/**
+**→ [noahprojectsde.github.io/wordclock-flasher](https://noahprojectsde.github.io/wordclock-flasher/)**
 
-Benötigt Chrome oder Edge am Computer (Web Serial). Unter Android klappt es mit Chrome und USB-OTG-Adapter (WebUSB, CH340).
+<picture>
+	<source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
+	<img src="docs/screenshot-light.png" alt="Installationsseite: links die Front der Uhr mit Live-Zeit, rechts die Schritte Anschließen, Installieren, WLAN" width="100%">
+</picture>
 
-## So funktioniert es
+## Was die Seite kann
 
-- `site/` ist die Seite: eigene Oberfläche auf Basis von [esptool-js](https://github.com/espressif/esptool-js), ohne Framework.
-- Die Firmware kommt aus dem neuesten Release von [noahprojectsde/Multilayout-ESP-Wordclock](https://github.com/noahprojectsde/Multilayout-ESP-Wordclock) (Asset `wordclock-esp8266.bin`).
-- `.github/workflows/deploy.yml` baut die Seite mit dieser Firmware und veröffentlicht sie per GitHub Pages:
+| | |
+|---|---|
+| **Live-Front** | Links läuft die 11 × 11-Front mit der aktuellen Uhrzeit. Beim Flashen füllt sie sich Buchstabe für Buchstabe als Fortschrittsanzeige. |
+| **Neu oder Update** | *Neu* löscht vorher den kompletten Speicher (erste Installation, Umstieg von anderer Firmware). *Update* schreibt nur die Firmware, WLAN und Einstellungen bleiben. |
+| **Eigene Datei** | Optional eine beliebige ESP8266-`.bin` flashen, z. B. einen Testbuild. |
+| **Hilfe eingebaut** | Treiber-Links für CH340 und CP2102, Fehlermeldungen in Klartext statt Stacktrace. |
+| **WLAN per QR-Code** | Nach dem Flashen den Code scannen und das Handy ist im Einrichtungs-WLAN der Uhr. |
+| **Hell / Dunkel** | Folgt dem System, umschaltbar per Sonne/Mond – im gleichen Look wie die Weboberfläche der Uhr. |
+| **Android** | Chrome mit USB-OTG-Adapter (WebUSB, CH340). |
+
+## Für Beschenkte: in vier Schritten
+
+1. **Anschließen** – USB-*Daten*kabel in den Micro-USB-Anschluss des D1 mini und in den Computer.
+2. **Installieren** – Seite in **Chrome** oder **Edge** öffnen, *Verbinden & installieren*, Gerät in der Liste wählen. Dauert etwa eine Minute.
+3. **WLAN einrichten** – mit dem WLAN **WordClock-Setup** verbinden (ohne Passwort). Die Einrichtungsseite öffnet sich, dort das Heimnetz eintragen.
+4. **Fertig** – die Uhr ist unter [wordclock.local](http://wordclock.local) erreichbar. Zusätzlich hat sie immer ihr eigenes WLAN **Wordclock** (Passwort `word1234clock!`, Adresse `http://4.3.2.1`).
+
+Firefox und Safari können nicht auf USB zugreifen.
+
+## Wie es funktioniert
+
+```
+Release im Firmware-Repo ──► release.yml baut wordclock-esp8266.bin ──► Asset am Release
+                                                                            │
+wordclock-flasher ◄── deploy.yml holt das neueste Asset, baut die Seite ◄───┘
+        │
+        └──► GitHub Pages
+```
+
+- `site/` – die Seite: HTML, CSS und zwei ES-Module, kein Framework. Das Flashen übernimmt [esptool-js](https://github.com/espressif/esptool-js).
+- `build.mjs` – setzt Seite, Bibliotheken, Firmware und `manifest.json` zu einem statischen Ordner zusammen.
+- `.github/workflows/deploy.yml` – veröffentlicht per GitHub Pages:
   - bei jedem Push auf `main`,
-  - sofort nach einem Firmware-Release (`repository_dispatch` vom Firmware-Repo),
-  - per Hand (optional mit Release-Tag),
-  - alle sechs Stunden als Rückfall, nur wenn ein neueres Release da ist.
-- Die Quelle lässt sich über die Repository-Variable `FIRMWARE_REPO` ändern.
+  - sofort nach einem Firmware-Release (`repository_dispatch`, wenn im Firmware-Repo das Secret `INSTALLER_DISPATCH_TOKEN` gesetzt ist),
+  - per Hand unter *Actions → Deploy installer* (optional mit Release-Tag),
+  - alle sechs Stunden als Rückfall, aber nur wenn ein neueres Release da ist.
 
-`manifest.json` hat das Format von ESP Web Tools, die erzeugten Dateien funktionieren also auch mit deren Install-Button.
+Die Firmware kommt aus [noahprojectsde/Multilayout-ESP-Wordclock](https://github.com/noahprojectsde/Multilayout-ESP-Wordclock/releases); eine andere Quelle lässt sich über die Repository-Variable `FIRMWARE_REPO` setzen. `manifest.json` hat das Format von ESP Web Tools, die erzeugten Dateien funktionieren also auch mit deren Install-Button.
 
 ## Lokal testen
 
@@ -29,8 +62,15 @@ npm run serve   # http://localhost:8000
 
 Web Serial funktioniert auf `localhost` auch ohne HTTPS.
 
-## Installationsarten
+## Neue Version veröffentlichen
 
-- **Neu**: löscht den kompletten Flash (auch WLAN-Daten), dann Firmware. Für die erste Installation oder den Umstieg von anderer Firmware.
-- **Update**: schreibt nur die Firmware, WLAN und Einstellungen bleiben.
-- **Eigene Datei**: beliebige `.bin` für den ESP8266, z. B. ein Testbuild.
+Im Firmware-Repo einen Release anlegen. Der Rest läuft automatisch.
+
+---
+
+<sub>
+WordClock by <a href="https://noahprojects.de">noahprojects</a> ·
+Firmware basiert auf <a href="https://github.com/ESPWortuhr/Multilayout-ESP-Wordclock">ESPWortuhr/Multilayout-ESP-Wordclock</a> ·
+Flashen mit <a href="https://github.com/espressif/esptool-js">esptool-js</a> (Apache-2.0) ·
+QR-Codes mit <a href="https://github.com/kazuhikoarase/qrcode-generator">qrcode-generator</a> (MIT)
+</sub>
