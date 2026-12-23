@@ -35,7 +35,9 @@ const MODE_HINTS = {
 let mode = "fresh";
 let busy = false;
 let manifest = null;
+let channel = "stable";
 let firmwarePromise = null;
+const firmwares = {};
 let customFirmware = null;
 
 /* ---------- Theme ---------- */
@@ -63,6 +65,11 @@ function setMode(next) {
 }
 modeButtons.forEach(button => button.addEventListener("click", () => !busy && setMode(button.dataset.mode)));
 setMode("fresh");
+
+const channelButtons = document.querySelectorAll("[data-channel]");
+channelButtons.forEach(button => button.addEventListener("click", () => {
+	if (!busy && firmwares[button.dataset.channel]) selectChannel(button.dataset.channel);
+}));
 
 /* ---------- QR code for the setup WiFi ---------- */
 
@@ -100,6 +107,24 @@ function progress(percent) {
 
 /* ---------- Firmware ---------- */
 
+// "stable" is the latest release; "test" the newest pre-release, if the page has one.
+function selectChannel(next) {
+	channel = next;
+	const { version, promise } = firmwares[next];
+	firmwarePromise = promise;
+	const label = next === "test" ? "Testversion" : "Firmware";
+	ui.meta.textContent = `${label} ${version}`;
+	promise.then(data => {
+		if (channel === next) ui.meta.textContent = `${label} ${version} · ${Math.round(data.length / 1024)} KB`;
+	}).catch(() => { /* reported on install */ });
+	channelButtons.forEach(button => {
+		const on = button.dataset.channel === next;
+		button.classList.toggle("on", on);
+		button.setAttribute("aria-checked", String(on));
+	});
+	$("channel-hint").hidden = next !== "test";
+}
+
 async function loadManifest() {
 	try {
 		const response = await fetch("manifest.json", { cache: "no-cache" });
@@ -107,11 +132,20 @@ async function loadManifest() {
 		manifest = await response.json();
 		const build = manifest.builds.find(b => b.chipFamily === CHIP);
 		if (!build) throw new Error("Kein ESP8266-Build im Manifest");
-		ui.meta.textContent = `Firmware ${manifest.version}`;
-		firmwarePromise = fetchFirmware(new URL(build.parts[0].path, response.url));
-		firmwarePromise.then(data => {
-			ui.meta.textContent = `Firmware ${manifest.version} · ${Math.round(data.length / 1024)} KB`;
-		}).catch(() => { /* reported on install */ });
+		firmwares.stable = {
+			version: manifest.version,
+			promise: fetchFirmware(new URL(build.parts[0].path, response.url))
+		};
+		if (manifest.test) {
+			// Fetched only when chosen, so the normal page load stays as it was.
+			let promise = null;
+			firmwares.test = {
+				version: manifest.test.version,
+				get promise() { return promise ||= fetchFirmware(new URL(manifest.test.path, response.url)); }
+			};
+			$("channel-row").hidden = false;
+		}
+		selectChannel("stable");
 	} catch (err) {
 		ui.meta.textContent = "Firmware nicht gefunden";
 		status("Die Firmware konnte nicht geladen werden. Bitte die Seite neu laden. (" + err.message + ")", "err");
@@ -196,6 +230,7 @@ function setBusy(on) {
 	busy = on;
 	ui.install.disabled = on;
 	modeButtons.forEach(button => { button.disabled = on; });
+	channelButtons.forEach(button => { button.disabled = on; });
 	ui.file.disabled = on;
 }
 

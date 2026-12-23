@@ -222,6 +222,8 @@ header {
 	border-bottom: 1px solid var(--line);
 }
 
+.r[hidden] { display: none; }
+
 .r .v { font-family: var(--mono); font-size: 13px; }
 
 .opts { display: flex; gap: 18px; }
@@ -240,7 +242,7 @@ header {
 .opts button.on { color: var(--ink); border-color: var(--ink); }
 .opts button:disabled { cursor: default; opacity: .5; }
 
-#mode-hint { margin-top: 10px; }
+#mode-hint, #channel-hint { margin-top: 10px; }
 
 details.more { margin: 12px 0; }
 

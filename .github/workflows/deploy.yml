@@ -1,7 +1,9 @@
 name: Deploy installer
 
 # Publishes the installer page with the firmware of the latest release of the
-# firmware repository. Runs on changes to the page, on request from a firmware
+# firmware repository, plus (as "Testversion") the newest pre-release that is
+# newer than that release, if it has the firmware asset. Runs on changes to the
+# page, on request from a firmware
 # release (repository_dispatch), by hand, and as a fallback every hour
 # (the scheduled run skips the deploy if that release is already live).
 on:
@@ -68,13 +70,30 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
+          # Optional test version: the newest published pre-release after the
+          # release above. Without one the page is built as before.
+          since=$(jq -r .published_at release.json)
+          test_tag=""; test_url=""
+          if gh api "repos/$FIRMWARE_REPO/releases?per_page=30" > releases.json 2>/dev/null; then
+            pre=$(jq -c --arg a "$ASSET" --arg since "$since" \
+              '[.[] | select(.prerelease and (.draft | not) and .published_at > $since and any(.assets[]; .name == $a))] | sort_by(.published_at) | last // empty' releases.json)
+            if [ -n "$pre" ]; then
+              test_tag=$(jq -r .tag_name <<<"$pre")
+              test_url=$(jq -r --arg a "$ASSET" '.assets[] | select(.name == $a) | .browser_download_url' <<<"$pre")
+            fi
+          fi
+          echo "test_tag=$test_tag" >> "$GITHUB_OUTPUT"
+          echo "test_url=$test_url" >> "$GITHUB_OUTPUT"
+
           # Scheduled runs only deploy when a newer release is out.
           skip=false
           if [ "${{ github.event_name }}" = "schedule" ]; then
             page=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null || true)
-            live=$(curl -fsSL "${page%/}/manifest.json" 2>/dev/null | jq -r .version || true)
-            if [ "$live" = "$tag" ]; then
-              echo "Release $tag is already live."
+            manifest=$(curl -fsSL "${page%/}/manifest.json" 2>/dev/null || true)
+            live=$(jq -r .version <<<"$manifest" 2>/dev/null || true)
+            live_test=$(jq -r '.test.version // ""' <<<"$manifest" 2>/dev/null || true)
+            if [ "$live" = "$tag" ] && [ "$live_test" = "$test_tag" ]; then
+              echo "Release $tag (test: ${test_tag:-none}) is already live."
               skip=true
             fi
           fi
@@ -86,6 +105,10 @@ jobs:
           curl -fsSL -o "$ASSET" "${{ steps.release.outputs.url }}"
           ls -l "$ASSET"
 
+      - name: Download test firmware
+        if: steps.release.outputs.skip != 'true' && steps.release.outputs.test_url != ''
+        run: curl -fsSL -o test.bin "${{ steps.release.outputs.test_url }}"
+
       - uses: actions/setup-node@v7
         if: steps.release.outputs.skip != 'true'
         with:
@@ -96,7 +119,11 @@ jobs:
         if: steps.release.outputs.skip != 'true'
         run: |
           npm ci
-          node build.mjs --firmware "$ASSET" --version "${{ steps.release.outputs.tag }}" --out _site
+          extra=()
+          if [ -f test.bin ]; then
+            extra=(--test-firmware test.bin --test-version "${{ steps.release.outputs.test_tag }}")
+          fi
+          node build.mjs --firmware "$ASSET" --version "${{ steps.release.outputs.tag }}" --out _site "${extra[@]}"
 
       - uses: actions/upload-pages-artifact@v5
         if: steps.release.outputs.skip != 'true'

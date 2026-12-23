@@ -3,6 +3,7 @@
  * Assembles the installer page into a static folder (for GitHub Pages).
  *
  *   node build.mjs --firmware wordclock-esp8266.bin --version 5.0.0 [--out _site]
+ *                  [--test-firmware pre.bin --test-version v5.0.0-wc6-test1]
  *
  * Needs `npm ci` first (esptool-js and qrcode-generator come from node_modules).
  */
@@ -21,6 +22,8 @@ const { values: args } = parseArgs({
 	options: {
 		firmware: { type: "string" },
 		version: { type: "string", default: "dev" },
+		"test-firmware": { type: "string" },
+		"test-version": { type: "string" },
 		out: { type: "string", default: join(root, "_site") }
 	}
 });
@@ -35,6 +38,16 @@ const firmware = readFileSync(args.firmware);
 if (firmware[0] !== 0xE9) {
 	console.error(`${args.firmware} is not an ESP8266 application image (magic 0x${firmware[0].toString(16)})`);
 	process.exit(1);
+}
+
+let test = null;
+if (args["test-firmware"]) {
+	const data = readFileSync(args["test-firmware"]);
+	if (data[0] !== 0xE9) {
+		console.error(`${args["test-firmware"]} is not an ESP8266 application image`);
+		process.exit(1);
+	}
+	test = { version: args["test-version"] || "test", data };
 }
 
 const out = args.out;
@@ -73,7 +86,16 @@ const manifest = {
 	],
 	sha256: createHash("sha256").update(firmware).digest("hex")
 };
+if (test) {
+	writeFileSync(join(out, "firmware", "wordclock-esp8266-test.bin"), test.data);
+	// Extra key, ignored by ESP Web Tools; the page offers it as "Testversion".
+	manifest.test = {
+		version: test.version,
+		path: "firmware/wordclock-esp8266-test.bin",
+		sha256: createHash("sha256").update(test.data).digest("hex")
+	};
+}
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, "\t") + "\n");
 writeFileSync(join(out, ".nojekyll"), "");
 
-console.log(`Installer for WordClock ${version} (${firmware.length} bytes) written to ${out}`);
+console.log(`Installer for WordClock ${version} (${firmware.length} bytes${test ? `, test ${test.version}` : ""}) written to ${out}`);

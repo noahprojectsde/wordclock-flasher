@@ -24,6 +24,7 @@ Firmware für die WordClock direkt im Browser auf den Wemos D1 mini spielen – 
 |---|---|
 | **Live-Front** | Links läuft die 11 × 11-Front mit der aktuellen Uhrzeit. Beim Flashen füllt sie sich Buchstabe für Buchstabe als Fortschrittsanzeige. |
 | **Neu oder Update** | *Neu* löscht vorher den kompletten Speicher (erste Installation, Umstieg von anderer Firmware). *Update* schreibt nur die Firmware, WLAN und Einstellungen bleiben. |
+| **Testversion** | Gibt es ein Pre-Release, das neuer ist als das letzte normale Release, erscheint die Auswahl *Version: Aktuell / Testversion*. Standard bleibt das letzte normale Release; ohne Pre-Release fehlt die Auswahl. |
 | **Eigene Datei** | Optional eine beliebige ESP8266-`.bin` flashen, z. B. einen Testbuild. |
 | **Hilfe eingebaut** | Treiber-Links für CH340 und CP2102, Fehlermeldungen in Klartext statt Stacktrace. |
 | **WLAN per QR-Code** | Nach dem Flashen den Code scannen und das Handy ist im Einrichtungs-WLAN der Uhr. |
@@ -55,7 +56,7 @@ wordclock-flasher ◄── deploy.yml holt das neueste Asset, baut die Seite �
   - bei jedem Push auf `main`,
   - sofort nach einem Firmware-Release (`repository_dispatch`, wenn im Firmware-Repo das Secret `INSTALLER_DISPATCH_TOKEN` gesetzt ist),
   - per Hand unter *Actions → Deploy installer* (optional mit Release-Tag),
-  - stündlich als Rückfall, aber nur wenn ein neueres Release da ist.
+  - stündlich als Rückfall, aber nur wenn ein neueres Release oder Pre-Release da ist.
 
 Die Firmware kommt aus [noahprojectsde/Multilayout-ESP-Wordclock](https://github.com/noahprojectsde/Multilayout-ESP-Wordclock/releases); eine andere Quelle lässt sich über die Repository-Variable `FIRMWARE_REPO` setzen. `manifest.json` hat das Format von ESP Web Tools, die erzeugten Dateien funktionieren also auch mit deren Install-Button.
 
@@ -72,6 +73,8 @@ Web Serial funktioniert auf `localhost` auch ohne HTTPS.
 ## Neue Version veröffentlichen
 
 Im Firmware-Repo einen Release anlegen. Der Rest läuft automatisch.
+
+Ein Pre-Release (Haken *Pre-release*) wird nur als *Testversion* angeboten; `/releases/latest`, also der Standard der Seite und die Fernwartung, ignoriert es. Ohne `INSTALLER_DISPATCH_TOKEN` im Firmware-Repo erscheint es spätestens nach der nächsten stündlichen Prüfung (`:17`) oder sofort per *Actions → Deploy installer → Run workflow*.
 
 ---
 
